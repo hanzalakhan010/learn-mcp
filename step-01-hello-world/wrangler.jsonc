@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-01",
+  "main": "src/index.ts",
+  // Date in UTC, not local time: Wrangler rejects a compatibility date ahead of UTC.
+  "compatibility_date": "2026-12-07"
+}
