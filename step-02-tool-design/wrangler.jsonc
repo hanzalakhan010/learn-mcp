@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-02",
+  "main": "src/index.ts",
+  // Date in UTC, not local time: Wrangler rejects a compatibility date ahead of UTC.
+  "compatibility_date": "2026-12-08",
+  // Notes live here, not in Worker memory, so every copy of the Worker can read them.
+  "kv_namespaces": [{ "binding": "NOTES", "id": "fc549cdda0d140eca12fdf486204793a" }]
+}
