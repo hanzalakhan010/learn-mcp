@@ -28,7 +28,7 @@ async function connect(): Promise<Client> {
     fetch: (input, init) => {
       const request = new Request(input, init);
       request.headers.set("Host", new URL(request.url).host);
-      return exports.default.fetch(request);
+      return exports.default!.fetch(request);
     },
   });
 
