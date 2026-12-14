@@ -15,6 +15,9 @@ export default defineConfig({
 			AUTH_DB: bindings.d1({
 				id: "4a74c416-32f1-4d53-9af8-0fb8edc38a02",
 			}),
+			// Better Auth's signing secret. Set it in .dev.vars locally and with
+			// `cf workers secrets update BETTER_AUTH_SECRET` when deployed.
+			BETTER_AUTH_SECRET: bindings.secret(),
 		},
 	},
 });

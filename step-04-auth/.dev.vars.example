@@ -1,0 +1,4 @@
+# Copy to .dev.vars (git-ignored) for local development and paste a fresh
+# 32-byte random value generated with: openssl rand -base64 32
+# For the deployed Worker, set it with: npx cf workers secrets update BETTER_AUTH_SECRET
+BETTER_AUTH_SECRET=replace-with-a-new-random-secret

@@ -1,12 +1,14 @@
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
+import { applyD1Migrations } from "cloudflare:test";
 import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { MCP_URL, ORIGIN, getAccessTokenForNewUser, workerFetch } from "./auth-helpers";
 
-// Any localhost host is accepted by the handler's local DNS-rebinding check.
-const MCP_URL = "http://localhost:8787/mcp";
+type D1Migration = Parameters<typeof applyD1Migrations>[1][number];
+const TEST_MIGRATIONS = (env as unknown as { TEST_MIGRATIONS: D1Migration[] }).TEST_MIGRATIONS;
 
 type Note = {
   id: string;
@@ -19,7 +21,16 @@ type Note = {
 
 type NoteSummary = Pick<Note, "id" | "title" | "category" | "tags" | "createdAt">;
 
-async function connect(): Promise<Client> {
+let aliceToken: string;
+let bobToken: string;
+
+beforeAll(async () => {
+  await applyD1Migrations(env.AUTH_DB, TEST_MIGRATIONS);
+  aliceToken = await getAccessTokenForNewUser("Alice");
+  bobToken = await getAccessTokenForNewUser("Bob");
+});
+
+async function connect(token: string): Promise<Client> {
   const client = new Client({ name: "test-client", version: "1.0.0" });
   const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
     // Send the client's requests through the real Worker entry point. The
@@ -28,6 +39,7 @@ async function connect(): Promise<Client> {
     fetch: (input, init) => {
       const request = new Request(input, init);
       request.headers.set("Host", new URL(request.url).host);
+      request.headers.set("Authorization", `Bearer ${token}`);
       return exports.default!.fetch(request);
     },
   });
@@ -53,6 +65,12 @@ async function createNote(client: Client, title: string, body = "Next step: send
   return result.structuredContent as Note;
 }
 
+async function userIdFromToken(token: string): Promise<string> {
+  const payload = token.split(".")[1];
+  const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+  return (JSON.parse(json) as { sub: string }).sub;
+}
+
 describe("learn-mcp-step-04", () => {
   let client: Client | undefined;
 
@@ -61,8 +79,8 @@ describe("learn-mcp-step-04", () => {
     client = undefined;
   });
 
-  it("lists the four notes tools", async () => {
-    client = await connect();
+  it("lists the notes tools and the admin members tool", async () => {
+    client = await connect(aliceToken);
 
     const { tools } = await client.listTools();
 
@@ -70,12 +88,13 @@ describe("learn-mcp-step-04", () => {
       "create_note",
       "delete_note",
       "get_note",
+      "list_company_members",
       "list_notes",
     ]);
   });
 
   it("publishes the safety hints for each tool", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
 
     const { tools } = await client.listTools();
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
@@ -85,10 +104,11 @@ describe("learn-mcp-step-04", () => {
     expect(byName.delete_note.annotations?.destructiveHint).toBe(true);
     expect(byName.delete_note.annotations?.readOnlyHint).toBe(false);
     expect(byName.create_note.annotations?.destructiveHint).toBe(false);
+    expect(byName.list_company_members.annotations?.readOnlyHint).toBe(true);
   });
 
   it("offers summarize_notes with an optional tag argument", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
 
     const { prompts } = await client.listPrompts();
     const prompt = prompts.find((item) => item.name === "summarize_notes");
@@ -100,7 +120,7 @@ describe("learn-mcp-step-04", () => {
   });
 
   it("directs the model to the notes tools and resources, with the tag when given", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
 
     const result = await client.getPrompt({
       name: "summarize_notes",
@@ -117,7 +137,7 @@ describe("learn-mcp-step-04", () => {
   });
 
   it("summarizes all notes when the tag is omitted", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
 
     const result = await client.getPrompt({ name: "summarize_notes" });
     const text = result.messages
@@ -129,7 +149,7 @@ describe("learn-mcp-step-04", () => {
   });
 
   it("lists a note as a resource and reads its text by URI", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
     const title = `Resource check ${crypto.randomUUID()}`;
     const created = await createNote(client, title);
     const uri = `note://${created.id}`;
@@ -149,7 +169,7 @@ describe("learn-mcp-step-04", () => {
   });
 
   it("reports a missing note resource", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
 
     await expect(
       client.readResource({ uri: `note://${crypto.randomUUID()}` }),
@@ -157,7 +177,7 @@ describe("learn-mcp-step-04", () => {
   });
 
   it("creates a note and reads it back in full", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
     const title = `Call with Karachi Foods ${crypto.randomUUID()}`;
 
     const created = await createNote(client, title);
@@ -169,7 +189,7 @@ describe("learn-mcp-step-04", () => {
   });
 
   it("lists a created note as a summary without its body", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
     const title = `Summary check ${crypto.randomUUID()}`;
     const created = await createNote(client, title);
 
@@ -186,7 +206,7 @@ describe("learn-mcp-step-04", () => {
   });
 
   it("reports an unknown note ID as a recoverable error", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
 
     const result = await client.callTool({
       name: "get_note",
@@ -198,7 +218,7 @@ describe("learn-mcp-step-04", () => {
   });
 
   it("rejects an empty title before writing anything", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
 
     const result = await client.callTool({
       name: "create_note",
@@ -210,7 +230,7 @@ describe("learn-mcp-step-04", () => {
   });
 
   it("explains a malformed note ID and what to do next", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
 
     const result = await client.callTool({
       name: "get_note",
@@ -223,7 +243,7 @@ describe("learn-mcp-step-04", () => {
   });
 
   it("keeps 20 concurrent creates apart", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
     const titles = Array.from({ length: 20 }, (_, index) => `Concurrent note ${index} ${crypto.randomUUID()}`);
 
     const created = await Promise.all(titles.map((title) => createNote(client!, title)));
@@ -243,7 +263,7 @@ describe("learn-mcp-step-04", () => {
   });
 
   it("deletes a note and makes it unreachable", async () => {
-    client = await connect();
+    client = await connect(aliceToken);
     const created = await createNote(client, `Delete me ${crypto.randomUUID()}`);
 
     const deleted = await client.callTool({ name: "delete_note", arguments: { id: created.id } });
@@ -256,5 +276,120 @@ describe("learn-mcp-step-04", () => {
     const again = await client.callTool({ name: "delete_note", arguments: { id: created.id } });
     expect(again.isError).toBe(true);
     expect(textOf(again)).toContain("nothing was deleted");
+  });
+
+  it("scopes notes per user: Bob cannot read or list Alice's note", async () => {
+    const alice = await connect(aliceToken);
+    const created = await createNote(alice, `Alice private ${crypto.randomUUID()}`);
+    await alice.close();
+
+    const bob = await connect(bobToken);
+    const read = await bob.callTool({ name: "get_note", arguments: { id: created.id } });
+    expect(read.isError).toBe(true);
+    expect(textOf(read)).toContain("No note has ID");
+
+    const deleteAttempt = await bob.callTool({ name: "delete_note", arguments: { id: created.id } });
+    expect(deleteAttempt.isError).toBe(true);
+
+    const listed = await bob.callTool({ name: "list_notes", arguments: { limit: 50 } });
+    const summaries = (listed.structuredContent as { notes: NoteSummary[] }).notes;
+    expect(summaries.some((note) => note.id === created.id)).toBe(false);
+    await bob.close();
+  });
+
+  it("allows a company admin (owner) to list company members", async () => {
+    client = await connect(aliceToken);
+
+    const result = await client.callTool({ name: "list_company_members", arguments: {} });
+
+    expect(result.isError).not.toBe(true);
+    const data = result.structuredContent as {
+      members: { userId: string; name: string; email: string; role: string }[];
+      count: number;
+    };
+    expect(data.count).toBeGreaterThanOrEqual(1);
+    const aliceId = await userIdFromToken(aliceToken);
+    expect(data.members.some((member) => member.userId === aliceId && member.name === "Alice")).toBe(true);
+  });
+
+  it("refuses list_company_members for a member and re-checks the role on every call", async () => {
+    const token = await getAccessTokenForNewUser("Carol");
+    const userId = await userIdFromToken(token);
+
+    // Carol is the owner of her personal company. Demote her in D1 to a plain
+    // member; the next request must see the new role, not the one at sign-in.
+    await env.AUTH_DB.prepare('UPDATE "member" SET role = ? WHERE userId = ?').bind("member", userId).run();
+
+    const carol = await connect(token);
+    const result = await carol.callTool({ name: "list_company_members", arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("Only company admins");
+    await carol.close();
+  });
+
+  it("rejects /mcp without a token and returns a Bearer challenge", async () => {
+    const response = await workerFetch("/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+
+    expect(response.status).toBe(401);
+    const challenge = response.headers.get("www-authenticate") ?? "";
+    expect(challenge).toContain("Bearer");
+    expect(challenge).toContain("resource_metadata=");
+    expect(challenge).toContain("/.well-known/oauth-protected-resource/mcp");
+  });
+
+  it("publishes protected-resource metadata pointing at the authorization server", async () => {
+    const response = await workerFetch("/.well-known/oauth-protected-resource/mcp");
+    expect(response.status).toBe(200);
+    const metadata = (await response.json()) as {
+      resource: string;
+      authorization_servers: string[];
+      scopes_supported?: string[];
+    };
+    expect(metadata.resource).toBe(MCP_URL);
+    expect(metadata.authorization_servers).toEqual([`${ORIGIN}/api/auth`]);
+    expect(metadata.scopes_supported).toContain("mcp:tools");
+  });
+
+  it("publishes authorization-server metadata advertising Client ID Metadata Documents", async () => {
+    const response = await workerFetch("/.well-known/oauth-authorization-server/api/auth");
+    expect(response.status).toBe(200);
+    const metadata = (await response.json()) as {
+      issuer: string;
+      client_id_metadata_document_supported?: boolean;
+      registration_endpoint?: string;
+    };
+    expect(metadata.issuer).toBe(`${ORIGIN}/api/auth`);
+    expect(metadata.client_id_metadata_document_supported).toBe(true);
+    // CIMD is the preferred path; dynamic registration stays off by default.
+    expect(metadata.registration_endpoint).toBeUndefined();
+  });
+
+  it("serves the sign-in and consent pages", async () => {
+    const signIn = await workerFetch("/sign-in");
+    expect(signIn.status).toBe(200);
+    expect(signIn.headers.get("content-type")).toContain("text/html");
+    expect(await signIn.text()).toContain("Sign in to Stockroom Notes");
+
+    const consent = await workerFetch("/consent");
+    expect(consent.status).toBe(200);
+    expect(consent.headers.get("content-type")).toContain("text/html");
+    expect(await consent.text()).toContain("Authorize access to Stockroom Notes");
+  });
+
+  it("rejects a bogus bearer token", async () => {
+    const response = await workerFetch("/mcp", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer not-a-real-token",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+
+    expect(response.status).toBe(401);
   });
 });

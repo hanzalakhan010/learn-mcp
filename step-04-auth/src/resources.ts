@@ -5,6 +5,7 @@ import {
 } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { listAllNotes, readNote } from "./notes";
+import type { Identity } from "./identity";
 
 const noteIdSchema = z.uuid();
 
@@ -13,14 +14,15 @@ const noteIdSchema = z.uuid();
  *
  * The model does not read these on its own; it uses get_note for that. The
  * resource template gives every note a stable note://{id} address, and its
- * list callback lets a host browse the notes a person can attach.
+ * list callback lets a host browse the notes a person can attach — only the
+ * signed-in caller's own notes.
  */
-export function registerResources(server: McpServer): void {
+export function registerResources(server: McpServer, identity: Identity): void {
   server.registerResource(
     "note",
     new ResourceTemplate("note://{id}", {
       list: async () => {
-        const notes = await listAllNotes();
+        const notes = await listAllNotes(identity);
 
         return {
           resources: notes.map((note) => ({
@@ -47,7 +49,7 @@ export function registerResources(server: McpServer): void {
         );
       }
 
-      const note = await readNote(id);
+      const note = await readNote(identity, id);
 
       if (!note) {
         throw new ResourceNotFoundError(

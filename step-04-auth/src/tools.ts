@@ -2,14 +2,15 @@ import { env } from "cloudflare:workers";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
-  KEY_PREFIX,
   categorySchema,
   noteKey,
+  notePrefix,
   noteSchema,
   noteSummarySchema,
   readNote,
   type Note,
 } from "./notes";
+import type { Identity } from "./identity";
 
 /**
  * Registers the notes tools for Stockroom's sales reps.
@@ -17,9 +18,14 @@ import {
  * Tool names, descriptions and schemas are prompts for the model: they decide
  * which tool it picks and how it fills the arguments, so each one says what it
  * does, when to use it and when not to.
+ *
+ * Every tool acts only on the verified caller's notes (company + user from
+ * `identity`) and the admin tool checks the caller's current role in its
+ * handler, on every call.
  */
 export function registerTools(
   server: McpServer,
+  identity: Identity,
   onNotesChanged: () => void = () => {},
 ): void {
   server.registerTool(
@@ -54,7 +60,7 @@ export function registerTools(
       annotations: { readOnlyHint: true, idempotentHint: true },
     },
     async ({ limit, cursor }) => {
-      const listed = await env.NOTES.list({ prefix: KEY_PREFIX, limit, cursor });
+      const listed = await env.NOTES.list({ prefix: notePrefix(identity), limit, cursor });
       const rawNotes = await Promise.all(listed.keys.map((key) => env.NOTES.get(key.name)));
 
       const notes = rawNotes
@@ -98,7 +104,7 @@ export function registerTools(
       annotations: { readOnlyHint: true, idempotentHint: true },
     },
     async ({ id }) => {
-      const note = await readNote(id);
+      const note = await readNote(identity, id);
 
       if (!note) {
         return {
@@ -165,7 +171,7 @@ export function registerTools(
         createdAt: new Date().toISOString(),
       };
 
-      await env.NOTES.put(noteKey(note.id), JSON.stringify(note));
+      await env.NOTES.put(noteKey(identity, note.id), JSON.stringify(note));
       onNotesChanged();
 
       return {
@@ -194,7 +200,7 @@ export function registerTools(
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     },
     async ({ id }) => {
-      const note = await readNote(id);
+      const note = await readNote(identity, id);
 
       if (!note) {
         return {
@@ -208,12 +214,68 @@ export function registerTools(
         };
       }
 
-      await env.NOTES.delete(noteKey(id));
+      await env.NOTES.delete(noteKey(identity, id));
       onNotesChanged();
 
       return {
         content: [{ type: "text", text: `Deleted note "${note.title}".` }],
         structuredContent: { id: note.id, title: note.title, deleted: true },
+      };
+    },
+  );
+
+  server.registerTool(
+    "list_company_members",
+    {
+      title: "List company members",
+      description:
+        "List the people in your company and their roles. Use this when a company admin asks who is in their company. Admin only: callers with the member role get a permission error.",
+      inputSchema: z.object({}),
+      outputSchema: z.object({
+        members: z.array(
+          z.object({
+            userId: z.string(),
+            name: z.string(),
+            email: z.string(),
+            role: z.string(),
+          }),
+        ),
+        count: z.number().int().describe("How many members the company has"),
+      }),
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    async () => {
+      // Check the role read from D1 on this request. Hiding or describing the
+      // tool does not enforce anything; the handler must check.
+      if (identity.role !== "admin") {
+        return {
+          content: [
+            {
+              type: "text",
+              text: "Only company admins can list company members. Ask a company admin to run this.",
+            },
+          ],
+          isError: true,
+        };
+      }
+
+      const result = await env.AUTH_DB.prepare(
+        'SELECT m.userId AS userId, m.role AS role, u.name AS name, u.email AS email FROM "member" m JOIN "user" u ON u.id = m.userId WHERE m.organizationId = ? ORDER BY m.createdAt ASC',
+      )
+        .bind(identity.orgId)
+        .all<{ userId: string; name: string; email: string; role: string }>();
+
+      const members = result.results ?? [];
+      const text =
+        members.length === 0
+          ? "No members found for this company."
+          : `${members.length} member${members.length === 1 ? "" : "s"}:\n${members
+              .map((member) => `- ${member.name} (${member.email}, ${member.role})`)
+              .join("\n")}`;
+
+      return {
+        content: [{ type: "text", text }],
+        structuredContent: { members, count: members.length },
       };
     },
   );
