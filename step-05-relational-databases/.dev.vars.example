@@ -1,0 +1,14 @@
+# Copy to .dev.vars (git-ignored) for local development and paste a fresh
+# 32-byte random value generated with: openssl rand -base64 32
+# For the deployed Worker, set it with: npx cf workers secrets update BETTER_AUTH_SECRET
+BETTER_AUTH_SECRET=replace-with-a-new-random-secret
+
+# Direct Neon connection for the running Worker in step 05. Use the step-05
+# branch connection string locally and set it as a deployed Worker secret.
+DATABASE_URL=postgresql://user:password@host/step-05?sslmode=require
+
+# Owner connection strings used only by local migration/seed/test scripts.
+# Never expose these to the Worker or commit real values.
+MIGRATION_DATABASE_URL=postgresql://owner:password@host/step-05?sslmode=require
+TEST_DATABASE_URL=postgresql://owner:password@host/step-05-test?sslmode=require
+SEED_ORG_ID=replace-with-your-verified-organization-id
