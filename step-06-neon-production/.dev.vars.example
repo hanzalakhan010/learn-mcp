@@ -1,0 +1,21 @@
+# Copy to .dev.vars (git-ignored) for local development and paste a fresh
+# 32-byte random value generated with: openssl rand -base64 32
+# For the deployed Worker, set it with: npx cf workers secrets update BETTER_AUTH_SECRET
+BETTER_AUTH_SECRET=replace-with-a-new-random-secret
+
+# Owner connection strings are used only by local migration and seed scripts.
+# The production Worker never receives an owner URL.
+MIGRATION_DATABASE_URL=postgresql://owner:password@host/step-06?sslmode=require
+DEV_DATABASE_URL=postgresql://owner:password@host/step-06-dev?sslmode=require
+TEST_DATABASE_URL=postgresql://owner:password@host/step-06-test?sslmode=require
+
+# Generate this locally with openssl rand -base64 32. setup:connector assigns
+# it after migrations; never paste it into chat or commit the real value.
+CONNECTOR_DATABASE_PASSWORD=replace-with-a-random-password
+
+# Local cf dev and Vitest use the connector role directly. Production uses the
+# bound Hyperdrive connectionString instead.
+HYPERDRIVE_LOCAL_CONNECTION_STRING=postgresql://stockroom_step06_connector:password@host/step-06-dev?sslmode=require
+TEST_CONNECTOR_DATABASE_URL=postgresql://stockroom_step06_connector:password@host/step-06-test?sslmode=require
+
+SEED_ORG_ID=replace-with-your-verified-organization-id
