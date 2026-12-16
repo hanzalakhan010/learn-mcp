@@ -1,0 +1,26 @@
+# Copy to .dev.vars (git-ignored) for local development and paste a fresh
+# 32-byte random value generated with: openssl rand -base64 32
+# For the deployed Worker, set it with: npx cf workers secrets update BETTER_AUTH_SECRET
+BETTER_AUTH_SECRET=replace-with-a-new-random-secret
+
+# Owner connection strings are used only by local migration and seed scripts.
+# The production Worker never receives an owner URL.
+SHARED_MIGRATION_DATABASE_URL=postgresql://owner:password@host/step-07-shared?sslmode=require
+SHARED_TEST_DATABASE_URL=postgresql://owner:password@host/step-07-shared-test?sslmode=require
+ENTERPRISE_MIGRATION_DATABASE_URL=postgresql://owner:password@host/step-07-enterprise?sslmode=require
+ENTERPRISE_TEST_DATABASE_URL=postgresql://owner:password@host/step-07-enterprise-test?sslmode=require
+# Set this to the shared or dedicated owner URL for the company being seeded.
+SEED_DATABASE_URL=postgresql://owner:password@host/selected-step-07-database?sslmode=require
+
+# Generate this locally with openssl rand -base64 32. setup:connector assigns
+# it after migrations; never paste it into chat or commit the real value.
+CONNECTOR_DATABASE_PASSWORD=replace-with-a-random-password
+
+# Local cf dev and Vitest use the connector role directly. Production uses the
+# bound Hyperdrive connectionString instead.
+SHARED_HYPERDRIVE_LOCAL_CONNECTION_STRING=postgresql://stockroom_step07_connector:password@host/step-07-shared?sslmode=require
+SHARED_TEST_CONNECTOR_DATABASE_URL=postgresql://stockroom_step07_connector:password@host/step-07-shared-test?sslmode=require
+ENTERPRISE_HYPERDRIVE_LOCAL_CONNECTION_STRING=postgresql://stockroom_step07_connector:password@host/step-07-enterprise?sslmode=require
+ENTERPRISE_TEST_CONNECTOR_DATABASE_URL=postgresql://stockroom_step07_connector:password@host/step-07-enterprise-test?sslmode=require
+
+SEED_ORG_ID=replace-with-your-verified-organization-id
