@@ -30,14 +30,14 @@ Checked against the [MCP extensions client support matrix](https://modelcontextp
 ## Project defence
 
 <!-- Add the link to your Step 10 milestone defence video (up to 5 minutes) here -->
-Defence video: <paste link here>
+Defence video: http://loom.com/share/bedacaf2cb1f4fc48e29b39246be9ef7
 
 ## Practice questions
 
-Practice: 1 B, 2 A, 3 D, 4 B, 5 A, 6 A, 7 D, 8 B, 9 A, 10 A, 11 C, 12 A, 13 A, 14 D, 15 D
+Practice: 1 B, 2 C, 3 D, 4 B, 5 C, 6 A, 7 D, 8 B, 9 C, 10 A, 11 C, 12 A, 13 A, 14 D, 15 D
 
 ## Reflection
 
 What I learned: Tenant isolation for how each tenant wants to use their skill.
-What was hard and how I got past it: <fill in before tagging step-10-done>
-What I will learn next on my own: <fill in before tagging step-10-done>
+What was hard and how I got past it: Making the client re-ask for approval whenever a company's playbook changed, because the Skills extension has no version field. I got past it by having the rendered playbook's SHA-256 digest rotate on every setting change and verifying the rotation in the smoke test.
+What I will learn next on my own: Durable Objects for per-user state in step 11 — how strongly-consistent per-key state (drafts, rate limits) differs from the tenant-scoped Postgres data I've used so far.
