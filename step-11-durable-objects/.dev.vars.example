@@ -1,0 +1,33 @@
+# Copy to .dev.vars (git-ignored) for local development and paste a fresh
+# 32-byte random value generated with: openssl rand -base64 32
+# For the deployed Worker, set it with: npx cf workers secrets update BETTER_AUTH_SECRET
+BETTER_AUTH_SECRET=replace-with-a-new-random-secret
+
+# Owner connection strings are used only by local migration and seed scripts.
+# The production Worker never receives an owner URL.
+SHARED_MIGRATION_DATABASE_URL=postgresql://owner:password@host/step-11-shared?sslmode=require
+SHARED_TEST_DATABASE_URL=postgresql://owner:password@host/step-11-shared-test?sslmode=require
+ENTERPRISE_MIGRATION_DATABASE_URL=postgresql://owner:password@host/step-11-enterprise?sslmode=require
+ENTERPRISE_TEST_DATABASE_URL=postgresql://owner:password@host/step-11-enterprise-test?sslmode=require
+# Set this to the shared or dedicated owner URL for the company being seeded.
+SEED_DATABASE_URL=postgresql://owner:password@host/selected-step-11-database?sslmode=require
+
+# Generate this locally with openssl rand -base64 32. setup:connector assigns
+# it after migrations; never paste it into chat or commit the real value.
+CONNECTOR_DATABASE_PASSWORD=replace-with-a-random-password
+
+# Local cf dev and Vitest use the connector role directly. Production uses the
+# bound Hyperdrive connectionString instead.
+SHARED_HYPERDRIVE_LOCAL_CONNECTION_STRING=postgresql://stockroom_step11_connector:password@host/step-11-shared?sslmode=require
+SHARED_TEST_CONNECTOR_DATABASE_URL=postgresql://stockroom_step11_connector:password@host/step-11-shared-test?sslmode=require
+ENTERPRISE_HYPERDRIVE_LOCAL_CONNECTION_STRING=postgresql://stockroom_step11_connector:password@host/step-11-enterprise?sslmode=require
+ENTERPRISE_TEST_CONNECTOR_DATABASE_URL=postgresql://stockroom_step11_connector:password@host/step-11-enterprise-test?sslmode=require
+
+SEED_ORG_ID=replace-with-your-verified-organization-id
+
+# The batch embed script calls Workers AI without exposing its token to cf.
+# Create a narrowly scoped Workers AI token and keep it only in .dev.vars.
+WORKERS_AI_ACCOUNT_ID=replace-with-your-cloudflare-account-id
+WORKERS_AI_API_TOKEN=replace-with-a-workers-ai-only-token
+SHARED_POLICY_ORG_ID=replace-with-the-shared-company-organization-id
+ENTERPRISE_POLICY_ORG_ID=replace-with-the-enterprise-company-organization-id
