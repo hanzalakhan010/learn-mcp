@@ -28,8 +28,7 @@ export default defineConfig({
 			}),
 			EMBEDDING_PROVIDER: bindings.text("workers-ai"),
 			SETTINGS: bindings.kv({
-				// Replace with the step-11 SETTINGS namespace ID.
-				id: "00000000000000000000000000000011",
+				id: "a734e5455de940609e65a8d51605205d",
 			}),
 			USER_STATE: bindings.durableObject({
 				worker: "learn-mcp-step-11",
@@ -38,15 +37,13 @@ export default defineConfig({
 			// Query caching stays off on the Hyperdrive configuration because its
 			// cache key cannot include the transaction-local tenant setting.
 			SHARED_DATABASE: bindings.hyperdrive({
-				// Replace with the step-11 shared Hyperdrive configuration ID.
-				id: "00000000000000000000000000000012",
+				id: "ede2208056a649f8b199a0772fcd7acf",
 				dev: sharedLocalConnection
 					? { connectionString: sharedLocalConnection }
 					: undefined,
 			}),
 			ENTERPRISE_DATABASE: bindings.hyperdrive({
-				// Replace with the step-11 enterprise Hyperdrive configuration ID.
-				id: "00000000000000000000000000000013",
+				id: "b771bcac67e043f68aa2fe908884ecf2",
 				dev: enterpriseLocalConnection
 					? { connectionString: enterpriseLocalConnection }
 					: undefined,
