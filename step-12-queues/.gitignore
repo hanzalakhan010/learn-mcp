@@ -1,0 +1,10 @@
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+.cloudflare/
+node_modules/
+hyperdrive.json
+hyperdrive-*.json

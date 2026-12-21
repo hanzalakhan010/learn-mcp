@@ -1,0 +1,62 @@
+[
+  {
+    "tenant": "shared",
+    "question": "What price cut can I give a brand-new customer?",
+    "expect": { "document": "discounts.md", "line": 1 }
+  },
+  {
+    "tenant": "shared",
+    "question": "How much can a sales representative take off for a regular account?",
+    "expect": { "document": "discounts.md", "line": 2 }
+  },
+  {
+    "tenant": "shared",
+    "question": "Can a customer send back an opened item that does not work?",
+    "expect": { "document": "returns.md", "line": 2 }
+  },
+  {
+    "tenant": "shared",
+    "question": "Are custom printed labels refundable?",
+    "expect": { "document": "returns.md", "line": 3 }
+  },
+  {
+    "tenant": "shared",
+    "question": "When does an established buyer have to pay an invoice?",
+    "expect": { "document": "credit-terms.md", "line": 2 }
+  },
+  {
+    "tenant": "shared",
+    "question": "What will the weather be tomorrow?",
+    "expect": "abstain"
+  },
+  {
+    "tenant": "enterprise",
+    "question": "What price cut can I give a brand-new customer?",
+    "expect": { "document": "discounts.md", "line": 1 }
+  },
+  {
+    "tenant": "enterprise",
+    "question": "How much can a sales representative take off for a regular account?",
+    "expect": { "document": "discounts.md", "line": 2 }
+  },
+  {
+    "tenant": "enterprise",
+    "question": "Can a customer send back an opened item that does not work?",
+    "expect": { "document": "returns.md", "line": 2 }
+  },
+  {
+    "tenant": "enterprise",
+    "question": "How long do I have to return a sealed product?",
+    "expect": { "document": "returns.md", "line": 1 }
+  },
+  {
+    "tenant": "enterprise",
+    "question": "When does an established buyer have to pay an invoice?",
+    "expect": { "document": "credit-terms.md", "line": 2 }
+  },
+  {
+    "tenant": "enterprise",
+    "question": "How many vacation days does an employee receive?",
+    "expect": "abstain"
+  }
+]
