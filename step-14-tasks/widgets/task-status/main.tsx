@@ -5,7 +5,7 @@ import { useApp, useDocumentTheme, useHostStyles } from "@modelcontextprotocol/e
 import "../shared.css";
 import "./style.css";
 
-type ReportStatus = "running" | "awaiting_approval" | "published" | "refused" | "errored";
+type ReportStatus = "running" | "awaiting_approval" | "published" | "refused" | "errored" | "cancelled";
 
 type MonthlyTotal = { month: string; orders: number; revenue: number };
 type ProductTotal = { productId: string; name: string; quantity: number; revenue: number };
@@ -46,7 +46,8 @@ const STATUS_LABEL: Record<ReportStatus, string> = {
   awaiting_approval: "Waiting for an admin to approve",
   published: "Published",
   refused: "Refused",
-  errored: "Errored",
+  errored: "Failed",
+  cancelled: "Cancelled",
 };
 
 function TaskStatus() {

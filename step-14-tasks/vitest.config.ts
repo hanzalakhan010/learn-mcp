@@ -31,6 +31,8 @@ export default defineConfig({
   plugins: [
     cloudflareTest({
       config: true,
+      // Tests use the deterministic embedder, so they need no Cloudflare sign-in.
+      remoteBindings: false,
       miniflare: {
         // The deployed Worker uses today's UTC date. The installed workerd
         // binary (1.20261217.1, the newest published as of this build) only

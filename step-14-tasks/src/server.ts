@@ -10,6 +10,7 @@ import { registerSkillsExtension } from "./skills/source";
 import { registerWidgetResources } from "./widget-resources";
 import { registerImportTools } from "./imports/tools";
 import { registerReportTools } from "./reports/tools";
+import { registerReportTasks } from "./reports/tasks";
 
 const SERVER_NAME = "learn-mcp-step-14";
 const SERVER_VERSION = "1.0.0";
@@ -39,6 +40,7 @@ export function createServer(
   registerDraftTools(server, identity);
   registerImportTools(server, identity);
   registerReportTools(server, identity);
+  registerReportTasks(server, identity);
   registerRetrievalTools(server, identity);
   registerCompanyTools(server, identity);
   registerPlaybookTools(server, identity);

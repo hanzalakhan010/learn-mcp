@@ -2,14 +2,14 @@ import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { WorkflowEvent, WorkflowStep, WorkflowStepConfig } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
 import { withTenantDatabase } from "../db/client";
-import { resolveTenant } from "../tenant";
+import { resolveCompanyRouting, resolveTenant } from "../tenant";
 import type { TenantContext, TenantEnvelope } from "../tenant";
+import { markErrored, markRefused } from "./records";
 
 export type GenerateSalesReportParams = TenantEnvelope & { year: number };
 
 const PAGE_SIZE = 500;
-// A generous cap, not the "over a year" confirmation step 14 adds for Tasks:
-// this just keeps one run from paging forever against a corrupted dataset.
+// A generous cap: this just keeps one run from paging forever against a corrupted dataset.
 const MAX_PAGES = 100;
 
 type OrderLine = {
@@ -169,16 +169,6 @@ export async function saveReport(
   );
 }
 
-async function markRefused(tenant: TenantContext, instanceId: string, reason: string): Promise<void> {
-  await withTenantDatabase(tenant, (client) =>
-    client.query(
-      `UPDATE reports SET status = 'refused', refused_reason = $3, updated_at = now()
-       WHERE org_id = $1 AND id = $2 AND status <> 'published'`,
-      [tenant.orgId, instanceId, reason],
-    ),
-  );
-}
-
 /** Idempotent: only a row still awaiting approval is published, so a retried publish never re-publishes or overwrites an already-published report. */
 async function publish(tenant: TenantContext, instanceId: string, approvedBy: string): Promise<void> {
   await withTenantDatabase(tenant, (client) =>
@@ -202,23 +192,48 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, GenerateSalesRe
       timeout: "2 minutes",
     };
 
-    // Resolved once per run from D1, not reused across retries of this same
-    // step: the company's database routing (shared or enterprise) does not
-    // change with membership, so reading it once here is safe for every
-    // later DB step, even though membership itself is re-checked before
-    // publishing.
-    const routing = await step.do("resolve-company-routing", dbStepConfig, async () => {
-      const tenant = await resolveTenant(this.env.AUTH_DB, { sub: userId, org: orgId });
-      if (!tenant) {
-        // The company or the starting user's membership is already gone;
-        // there is nothing to build a report for. Not worth retrying.
-        throw new NonRetryableError(
-          "The user who started this report is not a member of this company.",
-        );
+    // Resolved once per run from D1: the company's database routing does not
+    // change with membership, and it is needed to record a refusal even when
+    // the user who started the report has already been removed.
+    // The step has a new name because its result changed shape: a run started by
+    // an older version must look this up again, not reuse its saved result.
+    const start = await step.do("resolve-company-and-starter", dbStepConfig, async () => {
+      const routing = await resolveCompanyRouting(this.env.AUTH_DB, orgId);
+      if (!routing) {
+        // There is no database to record anything in. Not worth retrying.
+        throw new NonRetryableError("This company has no database routing.");
       }
-      return { tier: tenant.tier, databaseBinding: tenant.databaseBinding };
+      const starter = await resolveTenant(this.env.AUTH_DB, { sub: userId, org: orgId });
+      return { routing, starterIsMember: starter !== null };
     });
-    const tenant: TenantContext = { orgId, userId, role: "member", ...routing };
+    const tenant: TenantContext = { orgId, userId, role: "member", ...start.routing };
+
+    if (!start.starterIsMember) {
+      const reason = "The user who started this report is no longer a member of this company.";
+      await step.do("mark-refused", dbStepConfig, () => markRefused(tenant, instanceId, reason));
+      return { kind: "refused", reason };
+    }
+
+    try {
+      return await this.buildAndPublish(tenant, instanceId, year, step, dbStepConfig);
+    } catch (error) {
+      // A step ran out of retries. Record it, so the status does not stay
+      // "running" forever, then let the run itself fail as well.
+      await step.do("mark-errored", dbStepConfig, () =>
+        markErrored(tenant, instanceId, "The report could not be built. Start it again."),
+      );
+      throw error;
+    }
+  }
+
+  private async buildAndPublish(
+    tenant: TenantContext,
+    instanceId: string,
+    year: number,
+    step: WorkflowStep,
+    dbStepConfig: WorkflowStepConfig,
+  ): Promise<ReportOutcome> {
+    const { orgId, userId } = tenant;
 
     let cursor: Cursor = null;
     let allLines: OrderLine[] = [];
