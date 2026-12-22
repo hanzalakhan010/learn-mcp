@@ -6,11 +6,13 @@ import type { Identity } from "../identity";
 import { tenantEnvelope } from "../tenant";
 import { consumeWriteOrError, rateLimitErrorSchema } from "../user-state";
 
-const currentYear = new Date().getUTCFullYear();
 
 const startReportInput = z
   .object({
-    year: z.number().int().min(2000).max(currentYear).describe("The calendar year to report on."),
+    // Read the clock inside the check: a Worker's clock reads 1970 while the module loads.
+    year: z.number().int().min(2000)
+      .refine((year) => year <= new Date().getUTCFullYear(), "The year cannot be in the future.")
+      .describe("The calendar year to report on."),
   })
   .strict();
 
@@ -126,9 +128,20 @@ export function registerReportTools(server: McpServer, identity: Identity): void
         ? `Report ${reportId} is built and waiting for an admin to approve it with approve_report.`
         : `Report ${reportId} is ${row.status}.${summaryLine}` +
           (row.refused_reason ? ` ${row.refused_reason}` : "");
+      // Some clients show the model only the text, so the breakdowns go here too.
+      const breakdown = summary
+        ? [
+            "By month:",
+            ...summary.byMonth.map((m) => `${m.month}: ${m.orders} orders, ${m.revenue.toFixed(2)}`),
+            "By product (first 10):",
+            ...summary.byProduct.slice(0, 10).map((p) => `${p.name}: ${p.quantity} units, ${p.revenue.toFixed(2)}`),
+            "By customer (first 10):",
+            ...summary.byCustomer.slice(0, 10).map((c) => `${c.name}: ${c.orders} orders, ${c.revenue.toFixed(2)}`),
+          ].join("\n")
+        : "";
 
       return {
-        content: [{ type: "text", text }],
+        content: [{ type: "text", text: breakdown ? `${text}\n${breakdown}` : text }],
         structuredContent: {
           reportId,
           status: row.status,

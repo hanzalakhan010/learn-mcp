@@ -2,13 +2,12 @@ https://learn-mcp-step-13.hanzalakhan-public.workers.dev/mcp
 
 # Step 13 notes
 
-## Setup still needed before this runs for real
+## Setup
 
-- [ ] Create a Neon branch `step-13` from `step-12` (shared and enterprise), apply migrations 001–011 to all four (shared, shared-test, enterprise, enterprise-test), run `setup:connector` for `stockroom_step13_connector`'s password, and create `.dev.vars` from `.dev.vars.example`.
-- [ ] Create this step's own Hyperdrive configs and replace the two placeholder IDs in `cloudflare.config.ts` (marked `TODO(step 13 setup)`).
-- [ ] D1 auth DB, KV namespace and the carried-forward order-import queues: **done** — `learn-mcp-step-13-auth` (`605842b9-4f20-4304-a7a5-8ea8f22e6c53`), `learn-mcp-step-13-settings` KV (`c4bc906e2db74e119df066760c01752b`), `learn-mcp-step-13-order-imports` queue (`3d1f27f2e6614aac8e78074e91d7db99`) and its DLQ (`abb92cf70d4f4940b457bd24c58889aa`). Apply the D1 `migrations/` with `--local` first, then remote. The `generate-sales-report` Workflow needs no separate creation step: it is created on first deploy from `exports.workflow`/`bindings.workflow` in `cloudflare.config.ts`.
-- [ ] Run `npm test` once the Neon branch exists — not run yet in this session, since no Neon credentials were available here. `test/reports.spec.ts` uses `introspectWorkflowInstance` (from `@cloudflare/vitest-plugin`, already a dependency) to drive the Workflow deterministically in tests.
-- [ ] Deploy, then run the smoke test and the Claude/ChatGPT prompts in the README.
+- Neon branches for step 13 (shared and enterprise, each with a test branch), migrations through 011 and the connector role.
+- D1 `learn-mcp-step-13-auth` (`bb03cfd4-2451-42e3-8a4a-9aefa2dcd06e`), KV (`7aca08af436243988c18b94a50e9220c`), Hyperdrive shared (`6d8e4ab766d64452991f7bbe0a712477`) and enterprise (`24c03a9c08ab466a9d8705496ef8b65a`).
+- The `learn-mcp-step-13-order-imports` queue and its dead-letter queue. The report Workflow is created on deploy.
+- Typecheck, build and tests pass, and the Worker is deployed.
 
 ## Verification (what was actually done in this session)
 
@@ -25,15 +24,18 @@ https://learn-mcp-step-13.hanzalakhan-public.workers.dev/mcp
 
 ## Client evidence
 
-<!-- TODO: add what you observed in Claude and ChatGPT, and save screenshots as claude.png and chatgpt.png -->
 
-- Claude (`claude.png`): …
-- ChatGPT (`chatgpt.png`): …
+- Claude (`claude.png`): Started a 2026 report, saw it wait for approval, approved it, and it published: 12 orders, 3458.75 revenue.
+- ChatGPT (`chatgpt.png`): Same flow: published with 12 orders and 3458.75 revenue, shown by month and product.
 
 ## Practice questions
 
-<!-- TODO: your own answers, then check against the answer key -->
+Practice: 1 C, 2 B, 3 C, 4 A, 5 B, 6 B, 7 A, 8 C, 9 D, 10 C, 11 D, 12 A, 13 B, 14 B, 15 B
+
+Score: 10/15. Missed: Q3 (chose C, answer A), Q4 (chose A, answer D), Q11 (chose D, answer C), Q13 (chose B, answer D), Q15 (chose B, answer D).
 
 ## Reflection
 
-<!-- TODO: in your own words — what you learned, what was hard and how you got past it, what you will learn next on your own -->
+- **What I learned:** The report runs in the background and waits for an admin's approval before it publishes.
+- **What was hard:** The report wouldn't start because the server thought the latest year was 1970. A Worker's clock isn't set while the code is first loading, so the year has to be checked when the request arrives.
+- **What I will learn next:** AWS Step Functions, to compare it with Workflows.

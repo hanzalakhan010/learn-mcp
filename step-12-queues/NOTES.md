@@ -34,10 +34,9 @@ This step's CSV travels as text inside the tool call and stays under 256 KB / 50
 
 ## Client evidence
 
-<!-- TODO: add what you observed in Claude and ChatGPT, and save screenshots as claude.png and chatgpt.png -->
 
-- Claude (`claude.png`): …
-- ChatGPT (`chatgpt.png`): …
+- Claude (`claude.png`): A 10-row import finished with 6 rows done and 4 failed (rows 3, 5, 8 and 10). Asked again, Claude listed each failed row with the reason from get_import_status.
+- ChatGPT (`chatgpt.png`): The same CSV finished with 6 done and 4 failed, and ChatGPT listed each failed row with its reason.
 
 ## Practice questions
 
@@ -49,4 +48,6 @@ Questions to revisit: 2, 4, 8
 
 ## Reflection
 
-<!-- TODO: in your own words — what you learned, what was hard and how you got past it, what you will learn next on your own -->
+- **What I learned:** A queue is a bridge between two independent parts: the tool call hands over the rows, and a separate consumer processes them later.
+- **What was hard:** All 10 rows failed because my new company had no sample data, and the status didn't say why. After seeding the data and fixing the status message, I could see each failed row and its reason.
+- **What I will learn next:** I will learn Amazon SQS.

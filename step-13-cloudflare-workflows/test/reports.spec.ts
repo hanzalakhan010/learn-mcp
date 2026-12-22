@@ -112,7 +112,7 @@ describe("sales reports", () => {
       const { reportId } = started.structuredContent as { reportId: string };
 
       await using instance = await introspectWorkflowInstance(env.SALES_REPORT, reportId);
-      await instance.waitForStatus("waiting");
+      await instance.waitForStepResult({ name: "save-report" });
 
       const beforeApproval = await client.callTool({
         name: "get_report_status",
@@ -193,7 +193,7 @@ describe("sales reports", () => {
       });
       const { reportId } = started.structuredContent as { reportId: string };
       await using instance = await introspectWorkflowInstance(env.SALES_REPORT, reportId);
-      await instance.waitForStatus("waiting");
+      await instance.waitForStepResult({ name: "save-report" });
 
       const approve = await client.callTool({ name: "approve_report", arguments: { reportId } });
       expect(approve.isError).toBe(true);
@@ -216,7 +216,7 @@ describe("sales reports", () => {
       });
       const { reportId } = started.structuredContent as { reportId: string };
       await using instance = await introspectWorkflowInstance(env.SALES_REPORT, reportId);
-      await instance.waitForStatus("waiting");
+      await instance.waitForStepResult({ name: "save-report" });
 
       // Demote the approver before sending the approval event: the
       // recheck-authority step runs after the event arrives, so it must see
@@ -225,8 +225,10 @@ describe("sales reports", () => {
         .bind("member", userId2, orgId2)
         .run();
 
-      const approved = await client.callTool({ name: "approve_report", arguments: { reportId } });
-      expect(approved.isError).toBeFalsy();
+      // Deliver the approval event directly, as if approve_report had accepted
+      // it just before the demotion: the tool itself now refuses this user.
+      const run = await env.SALES_REPORT.get(reportId);
+      await run.sendEvent({ type: "approval", payload: { approverId: userId2 } });
 
       await instance.waitForStatus("complete");
 

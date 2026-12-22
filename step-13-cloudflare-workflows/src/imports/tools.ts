@@ -200,7 +200,15 @@ export function registerImportTools(server: McpServer, identity: Identity): void
         : `Import ${importId} is still running: ${importRow.rows_done + importRow.rows_failed} of ${importRow.total_rows} rows processed so far.`;
 
       return {
-        content: [{ type: "text", text: summary }],
+        // Some clients show the model only the text, so the reasons go here too.
+        content: [{
+          type: "text",
+          text: [
+            summary,
+            ...failures.map((failure) => `Row ${failure.rowNumber}: ${failure.error}`),
+            ...(moreFailures ? ["More rows failed; only the first are listed."] : []),
+          ].join("\n"),
+        }],
         structuredContent: {
           importId,
           status: importRow.status,
