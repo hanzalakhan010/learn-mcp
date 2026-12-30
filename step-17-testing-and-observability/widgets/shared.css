@@ -1,0 +1,70 @@
+:root {
+  color-scheme: light dark;
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--color-text-primary, CanvasText);
+  background: var(--color-background-primary, Canvas);
+}
+
+button,
+input,
+select {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  min-height: 36px;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--color-border-primary, GrayText);
+  border-radius: 0.5rem;
+  background: var(--color-background-secondary, ButtonFace);
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+input,
+select {
+  min-height: 36px;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--color-border-primary, GrayText);
+  border-radius: 0.4rem;
+  background: var(--color-background-primary, Field);
+}
+
+main {
+  padding: 0.75rem;
+}
+
+.muted {
+  color: var(--color-text-secondary, GrayText);
+}
+
+.error {
+  color: var(--color-text-danger, #b42318);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: end;
+  margin-bottom: 0.75rem;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
