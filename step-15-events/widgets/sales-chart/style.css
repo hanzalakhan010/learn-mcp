@@ -1,0 +1,27 @@
+.chart-scroll {
+  overflow-x: auto;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  min-width: 480px;
+  max-height: 360px;
+}
+
+rect {
+  fill: var(--color-accent, #2563eb);
+}
+
+text {
+  fill: var(--color-text-primary, CanvasText);
+  font-size: 11px;
+}
+
+.axis-label {
+  fill: var(--color-text-secondary, GrayText);
+}
+
+input[type="number"] {
+  width: 6rem;
+}
