@@ -1,0 +1,68 @@
+name: Step 17 checks
+
+on:
+  push:
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/step-17-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push replaces a run that is still going. Runs share nothing: each has
+# its own databases, made below and thrown away after it.
+concurrency:
+  group: step-17-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: step-17-testing-and-observability
+
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Architecture rules
+        run: scripts/check-architecture.sh
+      - name: The check itself can fail
+        run: scripts/test-architecture-check.sh
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      shared:
+        image: pgvector/pgvector:pg17
+        env: &postgres
+          POSTGRES_USER: owner
+          POSTGRES_PASSWORD: local
+          POSTGRES_DB: neondb
+        ports: ["55427:5432"]
+        options: &health >-
+          --health-cmd "pg_isready -U owner -d neondb" --health-interval 2s --health-retries 30
+      enterprise:
+        image: pgvector/pgvector:pg17
+        env: *postgres
+        ports: ["55428:5432"]
+        options: *health
+    env:
+      # Not secrets: these databases exist only inside this run.
+      SHARED_TEST_DATABASE_URL: postgresql://owner:local@127.0.0.1:55427/neondb
+      ENTERPRISE_TEST_DATABASE_URL: postgresql://owner:local@127.0.0.1:55428/neondb
+      SHARED_TEST_CONNECTOR_DATABASE_URL: postgresql://stockroom_step17_connector:ci-only@127.0.0.1:55427/neondb
+      ENTERPRISE_TEST_CONNECTOR_DATABASE_URL: postgresql://stockroom_step17_connector:ci-only@127.0.0.1:55428/neondb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      # Unit, integration, cross-tenant and security tests, in the Workers runtime.
+      - run: npm test

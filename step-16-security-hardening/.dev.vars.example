@@ -1,0 +1,36 @@
+# Copy to .dev.vars (git-ignored) for local development and paste a fresh
+# 32-byte random value generated with: openssl rand -base64 32
+# For the deployed Worker, set it with: npx cf workers secrets update BETTER_AUTH_SECRET
+BETTER_AUTH_SECRET=replace-with-a-new-random-secret
+# Signs confirmations. Make it the same way, with a different value.
+CONFIRMATION_SECRET=replace-with-another-new-random-secret
+
+# The two *_TEST_* databases run in Docker on this computer (see NOTES.md).
+# Owner connection strings are used only by local migration and seed scripts.
+# The production Worker never receives an owner URL.
+SHARED_MIGRATION_DATABASE_URL=postgresql://owner:password@host/step-16-shared?sslmode=require
+SHARED_TEST_DATABASE_URL=postgresql://owner:local@127.0.0.1:55425/neondb
+ENTERPRISE_MIGRATION_DATABASE_URL=postgresql://owner:password@host/step-16-enterprise?sslmode=require
+ENTERPRISE_TEST_DATABASE_URL=postgresql://owner:local@127.0.0.1:55426/neondb
+# Set this to the shared or dedicated owner URL for the company being seeded.
+SEED_DATABASE_URL=postgresql://owner:password@host/selected-step-16-database?sslmode=require
+
+# Generate this locally with openssl rand -base64 32. setup:connector assigns
+# it after migrations; never paste it into chat or commit the real value.
+CONNECTOR_DATABASE_PASSWORD=replace-with-a-random-password
+
+# Local cf dev and Vitest use the connector role directly. Production uses the
+# bound Hyperdrive connectionString instead.
+SHARED_HYPERDRIVE_LOCAL_CONNECTION_STRING=postgresql://stockroom_step16_connector:password@host/step-16-shared?sslmode=require
+SHARED_TEST_CONNECTOR_DATABASE_URL=postgresql://stockroom_step16_connector:password@127.0.0.1:55425/neondb
+ENTERPRISE_HYPERDRIVE_LOCAL_CONNECTION_STRING=postgresql://stockroom_step16_connector:password@host/step-16-enterprise?sslmode=require
+ENTERPRISE_TEST_CONNECTOR_DATABASE_URL=postgresql://stockroom_step16_connector:password@127.0.0.1:55426/neondb
+
+SEED_ORG_ID=replace-with-your-verified-organization-id
+
+# The batch embed script calls Workers AI without exposing its token to cf.
+# Create a narrowly scoped Workers AI token and keep it only in .dev.vars.
+WORKERS_AI_ACCOUNT_ID=replace-with-your-cloudflare-account-id
+WORKERS_AI_API_TOKEN=replace-with-a-workers-ai-only-token
+SHARED_POLICY_ORG_ID=replace-with-the-shared-company-organization-id
+ENTERPRISE_POLICY_ORG_ID=replace-with-the-enterprise-company-organization-id

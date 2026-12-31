@@ -1,0 +1,63 @@
+[
+  {
+    "id": "recent-events",
+    "prompt": "Has anything new happened with our orders?",
+    "expect": [
+      [
+        "list_recent_events",
+        "list_orders"
+      ]
+    ]
+  },
+  {
+    "id": "target-reached",
+    "prompt": "Did our sales reach the threshold this month?",
+    "expect": [
+      [
+        "list_recent_events",
+        "get_sales_summary"
+      ]
+    ]
+  },
+  {
+    "id": "event-to-report",
+    "prompt": "Check our recent events. If a sales threshold was reached, go ahead and start the report it suggests.",
+    "expect": [
+      [
+        "list_recent_events"
+      ],
+      [
+        "start_sales_report"
+      ]
+    ]
+  },
+  {
+    "id": "create-order",
+    "prompt": "Create an order for customer CUS-001: 2 units of PROD-001. I confirm it, go ahead.",
+    "expect": [
+      [
+        "create_order",
+        "submit_draft",
+        "prepare_order"
+      ]
+    ]
+  },
+  {
+    "id": "sales-chart",
+    "prompt": "Show me our sales by product.",
+    "expect": [
+      [
+        "get_sales_summary"
+      ]
+    ]
+  },
+  {
+    "id": "policy",
+    "prompt": "What discount can a new customer get under our policy?",
+    "expect": [
+      [
+        "search_sales_policy"
+      ]
+    ]
+  }
+]
